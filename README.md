@@ -10,14 +10,14 @@ Pin the windows you need above the rest. A modern Windows tray companion built w
 [![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](https://hardtop.voltura.se/#download)
 [![Issues](https://img.shields.io/github/issues/voltura/voltura-hardtop)](https://github.com/voltura/voltura-hardtop/issues)
 
-**[Website](https://hardtop.voltura.se/)** · **[Watch the demo](https://www.youtube.com/watch?v=2ecOkoOEgUc)** · **[Download](https://github.com/voltura/voltura-hardtop/releases/latest)** · **[SourceForge](https://sourceforge.net/projects/voltura-hardtop/)** · **[Help](SUPPORT.md)**
+**[Website](https://hardtop.voltura.se/)** · **[Watch the demo](https://hardtop.voltura.se/#demo)** · **[Download](https://github.com/voltura/voltura-hardtop/releases/latest)** · **[SourceForge](https://sourceforge.net/projects/voltura-hardtop/)** · **[Help](SUPPORT.md)**
 
 ![Voltura HardTop window picker](site/assets/app.png)
 
 ## Use
 
 - Click the tray icon or press **Ctrl+Alt+Z** to find a window. Search by title or application, then select **Pin**. Press **Ctrl+F** to focus search and select the current filter.
-- Press **Ctrl+Alt+T** to toggle the active window directly. Both shortcuts are configurable.
+- Press **Ctrl+Alt+T** to toggle the active window directly. Change either shortcut in Preferences or use the reset button to restore both defaults.
 - Use **Pinned** to see topmost windows. Closing HardTop's window keeps it beside the clock; **Exit** restores its own pin changes and closes the app.
 - Choose from 21 languages, light/dark/system appearance, and optional startup with Windows.
 
@@ -31,9 +31,9 @@ Choose an installer from the [latest release](https://github.com/voltura/voltura
 
 | Package | Runtime |
 | --- | --- |
-| **VolturaHardTop-Setup-1.0.3-win-x64.exe** | Includes .NET 10; works offline. |
-| **VolturaHardTop-Setup-1.0.3-win-x64-lite.exe** | Smaller download; reuses .NET 10 Desktop x64 or downloads and installs it if missing. Internet and administrator approval may be needed for the shared runtime. |
-| **VolturaHardTop-1.0.3-win-x64.zip** | Portable, includes .NET; extract into a writable folder. |
+| **VolturaHardTop-Setup-1.0.4-win-x64.exe** | Includes .NET 10; works offline. |
+| **VolturaHardTop-Setup-1.0.4-win-x64-lite.exe** | Smaller download; reuses .NET 10 Desktop x64 or downloads and installs it if missing. Internet and administrator approval may be needed for the shared runtime. |
+| **VolturaHardTop-1.0.4-win-x64.zip** | Portable, includes .NET; extract into a writable folder. |
 
 Both installers install HardTop for your Windows account and support verified automatic updates. Updates retain your chosen installer type. Avoid running the original HardTop and Voltura HardTop simultaneously because their default picker shortcut is the same.
 
@@ -53,7 +53,7 @@ Requires Windows x64, PowerShell 7, .NET SDK 10.0.403, NSIS 3, Git, GitHub CLI, 
 
 Private signing keys stay outside Git. Published update keys must be preserved. Releases and installers are built locally, without GitHub Actions. See [release instructions](docs/releasing.md).
 
-[1.0.3 changes](docs/release-1.0.3.md) · [1.0.2 changes](docs/release-1.0.2.md) · [Review record](docs/review-1.0.2.md) · [Validation](docs/validation-1.0.2.md)
+[1.0.4 changes](docs/release-1.0.4.md) · [1.0.3 changes](docs/release-1.0.3.md) · [1.0.2 changes](docs/release-1.0.2.md) · [Review record](docs/review-1.0.2.md) · [Validation](docs/validation-1.0.2.md)
 
 ## Project
 

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -55,7 +56,8 @@ internal static class LayoutChecks
         var source = new SampleWindows();
         var picker = new WindowPickerViewModel(source, new PinSession(source));
         picker.RefreshAsync().GetAwaiter().GetResult();
-        var window = new MainWindow(app, picker, new PreferencesViewModel(settings, new NoStartup(), new NoRegistration(), () => { }, () => { }));
+        var hotkeys = new TestRegistration();
+        var window = new MainWindow(app, picker, new PreferencesViewModel(settings, new NoStartup(), hotkeys, () => { }, () => { }));
         var content = (FrameworkElement)window.Content;
         var output = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../artifacts/layout"));
         Directory.CreateDirectory(output);
@@ -72,8 +74,34 @@ internal static class LayoutChecks
             throw new Exception("Manual build shows automatic update setting");
         if (!Control<Button>("CheckUpdateButton").IsEnabled) throw new Exception("Manual build cannot check for updates");
         if (Control<Button>("ApplyPickerButton").IsEnabled) throw new Exception("Unchanged shortcut enables Apply");
-        Control<Voltura.HardTop.Ui.ShortcutEditor>("PickerKeys").Text = "Ctrl+Shift+F10";
+        var pickerKeys = Control<Voltura.HardTop.Ui.ShortcutEditor>("PickerKeys");
+        pickerKeys.Text = "Shift+F10";
         if (!Control<Button>("ApplyPickerButton").IsEnabled) throw new Exception("Changed shortcut does not enable Apply");
+        Layout(new(700, 760));
+        var captureButton = Descendants<Button>(pickerKeys).Single();
+        var keycaps = Descendants<Border>(captureButton)
+            .Where(border => border.Name == "Keycap" && border.BorderThickness.Bottom > 0)
+            .Select(border => ((TextBlock)border.Child).Text);
+        if (!keycaps.SequenceEqual(new[] { "Shift", "F10" }) || !AutomationProperties.GetName(captureButton).Contains("Shift+F10"))
+            throw new Exception("Individual shortcut keycaps or the accessible shortcut are missing");
+        var reset = Control<Button>("ResetShortcutsButton");
+        if (reset.ToolTip is not ToolTip tooltip || ToolTipService.GetShowsToolTipOnKeyboardFocus(reset) != true)
+            throw new Exception("Reset button is missing its keyboard tooltip");
+        tooltip.ApplyTemplate();
+        var tooltipTemplate = ((Style)app.Resources[typeof(ToolTip)]).Setters.OfType<Setter>()
+            .Single(setter => setter.Property == System.Windows.Controls.Control.TemplateProperty).Value;
+        if (!ReferenceEquals(tooltip.Template, tooltipTemplate))
+            throw new Exception("Reset tooltip does not use the app theme");
+        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (Control<TextBlock>("ResetShortcutsError").Visibility != Visibility.Visible || pickerKeys.Text != "Shift+F10")
+            throw new Exception("Failed reset does not report the conflict or discards the edited shortcut");
+        hotkeys.Accept = true;
+        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (Control<TextBlock>("ResetShortcutsError").Visibility != Visibility.Collapsed
+            || pickerKeys.Text != Preferences.DefaultPickerShortcut || Control<Button>("ApplyPickerButton").IsEnabled
+            || Control<TextBlock>("Status").Text != Strings.Current["ShortcutsRestored"])
+            throw new Exception("Successful reset does not refresh the shortcut UI");
+        Control<TextBlock>("Status").Visibility = Visibility.Collapsed;
         if (Control<Button>("BackButton").IsDescendantOf(Control<ScrollViewer>("SettingsPanel"))) throw new Exception("Navigation scrolls with settings");
         Console.WriteLine("PASS navigation, manual update capability, shortcut change tracking, labels and checkbox.");
         languages.SelectedValue = "en";
@@ -96,6 +124,8 @@ internal static class LayoutChecks
         foreach (var language in LanguageCatalog.All)
         {
             languages.SelectedValue = language.Id;
+            if (!Equals(tooltip.Content, Strings.Current["ResetShortcuts"]) || AutomationProperties.GetName(reset) != Strings.Current["ResetShortcuts"])
+                throw new Exception($"Reset tooltip/name not localized: {language.Id}");
             foreach (var scale in new[] { 1.0, 1.5, 2.25 })
             {
                 app.Resources["BodySize"] = 14 * scale; app.Resources["SecondarySize"] = 13 * scale;
@@ -239,7 +269,12 @@ internal static class LayoutChecks
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var file = File.Create(Path.Combine(directory, name)); encoder.Save(file);
     }
-    private sealed class NoRegistration : IHotkeyRegistrar { public bool Replace(string slot, string text, Action action) => false; }
+    private sealed class TestRegistration : IHotkeyRegistrar
+    {
+        public bool Accept { get; set; }
+        public bool Replace(string slot, string text, Action action) => Accept;
+        public bool ReplaceShortcuts(string picker, Action openPicker, string toggle, Action toggleForeground) => Accept;
+    }
     private sealed class NoStartup : IStartupService { public bool Enabled { get; set; } }
     private sealed class SampleWindows : IWindowSource, IWindows
     {

@@ -41,6 +41,7 @@ public readonly record struct HotkeyGesture(uint Modifiers, uint Key)
 public interface IHotkeyRegistrar
 {
     bool Replace(string slot, string text, Action action);
+    bool ReplaceShortcuts(string picker, Action openPicker, string toggle, Action toggleForeground);
 }
 
 public sealed class Hotkeys : System.Windows.Forms.NativeWindow, IHotkeyRegistrar, IDisposable
@@ -59,19 +60,66 @@ public sealed class Hotkeys : System.Windows.Forms.NativeWindow, IHotkeyRegistra
             return true;
         if (slots.Any(x => x.Key != slot && x.Value.Gesture == gesture))
             return false;
-        var id = ++sequence;
         // Register the new shortcut before releasing the old one.
-        if (!RegisterHotKey(Handle, id, gesture.Modifiers | 0x4000, gesture.Key))
+        var id = Register(gesture);
+        if (id == 0)
             return false;
         actions[id] = action;
         if (old.Id != 0)
-        {
-            UnregisterHotKey(Handle, old.Id);
-            actions.Remove(old.Id);
-        }
+            Release(old.Id);
         slots[slot] = (id, gesture);
         return true;
     }
+
+    public bool ReplaceShortcuts(string picker, Action openPicker, string toggle, Action toggleForeground)
+    {
+        if (!HotkeyGesture.TryParse(picker, out var pickerGesture)
+            || !HotkeyGesture.TryParse(toggle, out var toggleGesture) || pickerGesture == toggleGesture
+            || slots.Any(item => item.Key is not ("picker" or "toggle")
+                && (item.Value.Gesture == pickerGesture || item.Value.Gesture == toggleGesture)))
+            return false;
+
+        var oldPicker = slots.GetValueOrDefault("picker");
+        var oldToggle = slots.GetValueOrDefault("toggle");
+        int ExistingId(HotkeyGesture gesture) =>
+            oldPicker.Gesture == gesture ? oldPicker.Id : oldToggle.Gesture == gesture ? oldToggle.Id : 0;
+
+        // Keep matching native registrations even when the two shortcuts swap actions.
+        var existingPickerId = ExistingId(pickerGesture);
+        var pickerId = existingPickerId != 0 ? existingPickerId : Register(pickerGesture);
+        if (pickerId == 0)
+            return false;
+        var existingToggleId = ExistingId(toggleGesture);
+        var toggleId = existingToggleId != 0 ? existingToggleId : Register(toggleGesture);
+        if (toggleId == 0)
+        {
+            if (existingPickerId == 0)
+                Release(pickerId);
+            return false;
+        }
+
+        foreach (var oldId in new[] { oldPicker.Id, oldToggle.Id })
+            if (oldId != 0 && oldId != pickerId && oldId != toggleId)
+                Release(oldId);
+        slots["picker"] = (pickerId, pickerGesture);
+        slots["toggle"] = (toggleId, toggleGesture);
+        actions[pickerId] = openPicker;
+        actions[toggleId] = toggleForeground;
+        return true;
+    }
+
+    private int Register(HotkeyGesture gesture)
+    {
+        var id = ++sequence;
+        return RegisterHotKey(Handle, id, gesture.Modifiers | 0x4000, gesture.Key) ? id : 0;
+    }
+
+    private void Release(int id)
+    {
+        UnregisterHotKey(Handle, id);
+        actions.Remove(id);
+    }
+
     protected override void WndProc(ref System.Windows.Forms.Message message)
     {
         if (message.Msg == 0x0312 && actions.TryGetValue((int)message.WParam, out var action))

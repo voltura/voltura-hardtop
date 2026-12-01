@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -189,6 +190,7 @@ public partial class MainWindow : Window
     {
         Status.Text = Strings.Current[key];
         Status.Visibility = Visibility.Visible;
+        UIElementAutomationPeer.CreatePeerForElement(Status)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         statusTimeout.Stop();
         statusTimeout.Start();
     }
@@ -329,7 +331,7 @@ public partial class MainWindow : Window
     {
         ApplyPickerButton.IsEnabled = !PickerKeys.IsCapturing && (preferences.HasUnsavedChanges || ShortcutDiffers(PickerKeys.Text, preferences.Value.PickerShortcut));
         ApplyToggleButton.IsEnabled = !ToggleKeys.IsCapturing && (preferences.HasUnsavedChanges || ShortcutDiffers(ToggleKeys.Text, preferences.Value.ToggleShortcut));
-        PickerError.Visibility = ToggleError.Visibility = Visibility.Collapsed;
+        PickerError.Visibility = ToggleError.Visibility = ResetShortcutsError.Visibility = Visibility.Collapsed;
     }
     private static bool ShortcutDiffers(string candidate, string saved) =>
         !HotkeyGesture.TryParse(candidate, out var next) || !HotkeyGesture.TryParse(saved, out var previous) || next != previous;
@@ -346,6 +348,24 @@ public partial class MainWindow : Window
         RefreshShortcutButtons();
         ToggleError.Text = Strings.Current[result == ShortcutApplyResult.RegistrationFailed ? "ShortcutInUse" : "SaveFailed"];
         ToggleError.Visibility = result == ShortcutApplyResult.Applied ? Visibility.Collapsed : Visibility.Visible;
+    }
+    private void ResetShortcuts(object sender, RoutedEventArgs e)
+    {
+        PickerKeys.EndCapture();
+        ToggleKeys.EndCapture();
+        var result = preferences.ResetShortcuts();
+        if (result != ShortcutApplyResult.RegistrationFailed)
+        {
+            PickerKeys.Text = preferences.Value.PickerShortcut;
+            ToggleKeys.Text = preferences.Value.ToggleShortcut;
+        }
+
+        RefreshShortcutButtons();
+        ResetShortcutsError.Visibility = result == ShortcutApplyResult.RegistrationFailed ? Visibility.Visible : Visibility.Collapsed;
+        if (result == ShortcutApplyResult.RegistrationFailed)
+            UIElementAutomationPeer.CreatePeerForElement(ResetShortcutsError)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        if (result == ShortcutApplyResult.Applied)
+            ShowStatus("ShortcutsRestored");
     }
     private void AutomaticChanged(object sender, RoutedEventArgs e) => preferences.SetAutomaticUpdates(AutomaticChoice.IsChecked == true);
 

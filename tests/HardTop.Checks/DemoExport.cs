@@ -78,7 +78,11 @@ internal static class DemoExport
         Console.WriteLine("Exported actual WPF app views with isolated sample-window data: "+output);
     }
     private sealed class Startup:IStartupService {public bool Enabled {get;set;}}
-    private sealed class Registration:IHotkeyRegistrar {public bool Replace(string slot,string text,Action action)=>true;}
+    private sealed class Registration:IHotkeyRegistrar
+    {
+        public bool Replace(string slot,string text,Action action)=>true;
+        public bool ReplaceShortcuts(string picker, Action openPicker, string toggle, Action toggleForeground) => true;
+    }
     private sealed class SampleSource:IWindowSource,IWindows
     {
         public WindowIdentity First {get;}=new(11,1,1);

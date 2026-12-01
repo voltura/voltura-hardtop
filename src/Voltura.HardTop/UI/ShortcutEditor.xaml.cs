@@ -1,15 +1,16 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
-using Voltura.HardTop.Localization;
 using Voltura.HardTop.Platform;
 
 namespace Voltura.HardTop.Ui;
 
 public partial class ShortcutEditor : System.Windows.Controls.UserControl
 {
+    private sealed record KeycapItem(string Label, bool HasSeparator);
+
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(ShortcutEditor),
-        new FrameworkPropertyMetadata("Ctrl+Alt+Z", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+        new FrameworkPropertyMetadata(Preferences.DefaultPickerShortcut, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
             (owner, _) => ((ShortcutEditor)owner).RefreshText()));
     private ShortcutCapture? capture;
     public event Action? TextChanged;
@@ -33,7 +34,11 @@ public partial class ShortcutEditor : System.Windows.Controls.UserControl
     {
         if (Combination is null)
             return;
-        Combination.Text = IsCapturing ? Strings.Current["PressShortcut"] : Text.Replace("+", " + ");
+        Combination.Visibility = IsCapturing ? Visibility.Collapsed : Visibility.Visible;
+        CapturePrompt.Visibility = IsCapturing ? Visibility.Visible : Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetItemStatus(CaptureButton, IsCapturing ? CapturePrompt.Text : string.Empty);
+        Combination.ItemsSource = Text.Split('+', StringSplitOptions.TrimEntries)
+            .Select((label, index) => new KeycapItem(label, index > 0)).ToArray();
         TextChanged?.Invoke();
     }
     private void BeginCapture(object sender, RoutedEventArgs e)
@@ -46,8 +51,14 @@ public partial class ShortcutEditor : System.Windows.Controls.UserControl
         RefreshText();
         try
         {
-            capture = new ShortcutCapture(new WindowInteropHelper(window).Handle, gesture =>
-                Dispatcher.BeginInvoke(() => Complete(gesture)), action => Dispatcher.BeginInvoke(action));
+            ShortcutCapture? session = null;
+            session = new ShortcutCapture(new WindowInteropHelper(window).Handle, gesture =>
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (capture == session)
+                        Complete(gesture);
+                }), action => Dispatcher.BeginInvoke(action));
+            capture = session;
         }
         catch (System.ComponentModel.Win32Exception) { EndCapture(); }
     }
@@ -73,7 +84,7 @@ public partial class ShortcutEditor : System.Windows.Controls.UserControl
         RefreshText();
     }
     private void CaptureLostFocus(object sender, KeyboardFocusChangedEventArgs e) => EndCapture();
-    private void EndCapture()
+    internal void EndCapture()
     {
         capture?.Dispose();
         capture = null;

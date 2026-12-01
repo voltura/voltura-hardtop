@@ -231,16 +231,29 @@
             </Border>
             <Border Style="{StaticResource SectionCard}">
               <StackPanel>
-                <TextBlock Text="{loc:Loc Shortcuts}" Style="{StaticResource SectionTitle}" />
+                <Grid Margin="0,0,0,12">
+                  <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Text="{loc:Loc Shortcuts}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <Button x:Name="ResetShortcutsButton" Grid.Column="1" Click="ResetShortcuts" Width="36" Height="36" Margin="0" Padding="9"
+                          VerticalAlignment="Top" AutomationProperties.Name="{loc:Loc ResetShortcuts}"
+                          ToolTipService.ShowsToolTipOnKeyboardFocus="True">
+                    <Button.ToolTip><ToolTip Content="{loc:Loc ResetShortcuts}" /></Button.ToolTip>
+                    <Path Data="M 1.5,2 L 1.5,7 L 6.5,7 M 1.5,7 A 6.5,6.5 0 1 1 2.6,13"
+                          Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                  </Button>
+                </Grid>
+                <TextBlock x:Name="ResetShortcutsError" Text="{loc:Loc DefaultShortcutInUse}" Foreground="{DynamicResource ErrorBrush}"
+                           Visibility="Collapsed" Margin="0,0,0,10" AutomationProperties.LiveSetting="Assertive" />
                 <TextBlock Text="{loc:Loc PickerShortcut}" Margin="0,0,0,8" />
                 <DockPanel>
-                  <Button x:Name="ApplyPickerButton" Content="{loc:Loc Apply}" Click="ApplyPicker" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Top" IsEnabled="False" />
+                  <Button x:Name="ApplyPickerButton" Content="{loc:Loc Apply}" Click="ApplyPicker" DockPanel.Dock="Right" Margin="8,0,0,0" MinHeight="36" VerticalAlignment="Top" IsEnabled="False" />
                   <ui:ShortcutEditor x:Name="PickerKeys" AutomationProperties.Name="{loc:Loc PickerShortcut}" />
                 </DockPanel>
                 <TextBlock x:Name="PickerError" Foreground="{DynamicResource ErrorBrush}" Visibility="Collapsed" Margin="0,6,0,0" AutomationProperties.LiveSetting="Assertive" />
                 <TextBlock Text="{loc:Loc ToggleShortcut}" Margin="0,16,0,8" />
                 <DockPanel>
-                  <Button x:Name="ApplyToggleButton" Content="{loc:Loc Apply}" Click="ApplyToggle" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Top" IsEnabled="False" />
+                  <Button x:Name="ApplyToggleButton" Content="{loc:Loc Apply}" Click="ApplyToggle" DockPanel.Dock="Right" Margin="8,0,0,0" MinHeight="36" VerticalAlignment="Top" IsEnabled="False" />
                   <ui:ShortcutEditor x:Name="ToggleKeys" AutomationProperties.Name="{loc:Loc ToggleShortcut}" />
                 </DockPanel>
                 <TextBlock x:Name="ToggleError" Foreground="{DynamicResource ErrorBrush}" Visibility="Collapsed" Margin="0,6,0,0" AutomationProperties.LiveSetting="Assertive" />

@@ -54,6 +54,16 @@ internal static class Program
             Assert(competing.Replace("other", "Ctrl+Alt+Shift+F12", () => { }), "Competing shortcut registers");
             Assert(!first.Replace("picker", "Ctrl+Alt+Shift+F12", () => { }), "Conflicting replacement rejected");
             Assert(!competing.Replace("other", "Ctrl+Alt+Shift+F11", () => { }), "Original binding survives replacement failure");
+            Assert(first.Replace("toggle", "Ctrl+Alt+Shift+F10", () => { }), "Second global shortcut registers");
+            Assert(!first.ReplaceShortcuts("Ctrl+Alt+Shift+F9", () => { }, "Ctrl+Alt+Shift+F12", () => { })
+                && competing.Replace("probe", "Ctrl+Alt+Shift+F9", () => { })
+                && !competing.Replace("probe", "Ctrl+Alt+Shift+F10", () => { })
+                && !competing.Replace("probe", "Ctrl+Alt+Shift+F11", () => { }),
+                "Pair conflict releases the provisional registration and preserves both original shortcuts");
+            Assert(first.ReplaceShortcuts("Ctrl+Alt+Shift+F10", () => { }, "Ctrl+Alt+Shift+F11", () => { })
+                && first.Replace("picker", "Ctrl+Alt+Shift+F10", () => { })
+                && first.Replace("toggle", "Ctrl+Alt+Shift+F11", () => { }),
+                "Pair replacement supports swapped shortcuts");
         }
         var fake = new FakeWindows(); var session = new PinSession(fake);
         var id = new WindowIdentity(44, 55, 66);
@@ -176,6 +186,24 @@ internal static class Program
         Directory.Delete(blockedPending);
         Assert(failedSavePreferences.ApplyPickerShortcut("Ctrl+Shift+F11") == ShortcutApplyResult.Applied && !failedSavePreferences.HasUnsavedChanges
             && new SettingsStore(failedSaveStore.DirectoryPath).Value.PickerShortcut == "Ctrl+Shift+F11", "Shortcut persistence can be retried after storage access recovers");
+        Assert(preferences.ApplyToggleShortcut("Ctrl+Shift+F9") == ShortcutApplyResult.Applied, "Custom toggle shortcut persists");
+        registrar.Accept = false;
+        Assert(preferences.ResetShortcuts() == ShortcutApplyResult.RegistrationFailed
+            && new SettingsStore(dir).Value is { PickerShortcut: "Ctrl+Shift+F10", ToggleShortcut: "Ctrl+Shift+F9" },
+            "Reset conflict preserves both saved shortcuts");
+        registrar.Accept = true;
+        Assert(preferences.ResetShortcuts() == ShortcutApplyResult.Applied
+            && new SettingsStore(dir).Value is { PickerShortcut: Preferences.DefaultPickerShortcut, ToggleShortcut: Preferences.DefaultToggleShortcut, OpacityPercent: 60 },
+            "Reset persists both default shortcuts and preserves other preferences");
+        Directory.CreateDirectory(blockedPending);
+        Assert(failedSavePreferences.ResetShortcuts() == ShortcutApplyResult.SaveFailed && failedSavePreferences.HasUnsavedChanges
+            && failedSaveStore.Value.PickerShortcut == Preferences.DefaultPickerShortcut
+            && new SettingsStore(failedSaveStore.DirectoryPath).Value.PickerShortcut == "Ctrl+Shift+F11",
+            "Reset reports active defaults that could not be saved");
+        Directory.Delete(blockedPending);
+        Assert(failedSavePreferences.ResetShortcuts() == ShortcutApplyResult.Applied && !failedSavePreferences.HasUnsavedChanges
+            && new SettingsStore(failedSaveStore.DirectoryPath).Value.PickerShortcut == Preferences.DefaultPickerShortcut,
+            "Reset saves active defaults when storage recovers");
         var english = LanguageCatalog.Load("en");
         foreach (var language in LanguageCatalog.All)
         {
@@ -337,6 +365,7 @@ internal static class Program
     {
         public bool Accept { get; set; }
         public bool Replace(string slot, string text, Action action) => Accept;
+        public bool ReplaceShortcuts(string picker, Action openPicker, string toggle, Action toggleForeground) => Accept;
     }
     private sealed class MemoryStartup : IStartupService
     {

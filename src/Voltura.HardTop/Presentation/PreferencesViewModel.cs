@@ -84,6 +84,16 @@ public sealed class PreferencesViewModel(
     public ShortcutApplyResult ApplyPickerShortcut(string text) => ApplyShortcut("picker", text, openPicker);
     public ShortcutApplyResult ApplyToggleShortcut(string text) => ApplyShortcut("toggle", text, toggleForeground);
 
+    public ShortcutApplyResult ResetShortcuts()
+    {
+        if (!hotkeys.ReplaceShortcuts(Preferences.DefaultPickerShortcut, openPicker, Preferences.DefaultToggleShortcut, toggleForeground))
+            return ShortcutApplyResult.RegistrationFailed;
+
+        Value.PickerShortcut = Preferences.DefaultPickerShortcut;
+        Value.ToggleShortcut = Preferences.DefaultToggleShortcut;
+        return Save() ? ShortcutApplyResult.Applied : ShortcutApplyResult.SaveFailed;
+    }
+
     private ShortcutApplyResult ApplyShortcut(string slot, string text, Action action)
     {
         if (!hotkeys.Replace(slot, text, action))

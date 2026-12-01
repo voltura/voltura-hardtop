@@ -46,9 +46,9 @@ public sealed class SettingsStore
             if (!LanguageCatalog.IsSupported(settings.Language))
                 settings.Language = "system";
             if (!HotkeyGesture.TryParse(settings.PickerShortcut, out _))
-                settings.PickerShortcut = "Ctrl+Alt+Z";
+                settings.PickerShortcut = Preferences.DefaultPickerShortcut;
             if (!HotkeyGesture.TryParse(settings.ToggleShortcut, out _))
-                settings.ToggleShortcut = "Ctrl+Alt+T";
+                settings.ToggleShortcut = Preferences.DefaultToggleShortcut;
             return settings;
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
